@@ -1,286 +1,484 @@
 <!doctype html>
 <html lang="de">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Flip 7 Score Tracker</title>
-  <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flip 7 Punktezähler</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#0f172a">
   <style>
-    :root { --bg:#0f172a; --card:#1e293b; --txt:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; }
-    body.theme-flipmas { --bg:#143326; --card:#1f4d3a; --accent:#f59e0b; }
-    body.theme-vengeance { --bg:#240b12; --card:#3b111d; --accent:#fb7185; }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin:0; background:var(--bg); color:var(--txt); padding:16px; }
-    .wrap { max-width:760px; margin:0 auto; }
-    .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-    .card { background:var(--card); border-radius:14px; padding:14px; margin-top:12px; }
-    button, input, select { border-radius:10px; border:1px solid rgba(255,255,255,.15); padding:9px 12px; font-size:14px; }
-    button { background:var(--accent); color:#09101d; font-weight:700; cursor:pointer; border:none; }
-    button.sec { background:rgba(255,255,255,.12); color:var(--txt); font-weight:600; }
-    button.danger { background:rgba(239,68,68,.25); color:#fecaca; }
-    input, select { background:rgba(0,0,0,.28); color:var(--txt); }
-    table { width:100%; border-collapse:collapse; margin-top:8px; }
-    th, td { text-align:left; padding:8px 6px; border-bottom:1px solid rgba(255,255,255,.1); }
-    .muted { color:var(--muted); font-size:13px; }
-    .badge { display:inline-block; padding:2px 8px; border-radius:999px; background:rgba(255,255,255,.14); font-size:12px; }
-    .banner { background:rgba(250,204,21,.16); border:1px solid rgba(250,204,21,.45); color:#fef08a; border-radius:12px; padding:10px 12px; margin-top:12px; display:none; }
-    .grid-nums button { min-width:44px; }
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --danger: #7f1d1d;
+      --border: #334155;
+    }
+    body.theme-flipmas {
+      --bg: #0f241c;
+      --card: #17362a;
+      --accent: #f59e0b;
+      --border: #2c5e4a;
+    }
+    body.theme-vengeance {
+      --bg: #1f0d14;
+      --card: #331420;
+      --accent: #fb7185;
+      --border: #6b243b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    .wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      gap: 14px;
+    }
+    h1 { margin: 0; font-size: 1.75rem; }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+    }
+    input, select, button {
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: var(--card-2);
+    }
+    button {
+      background: var(--accent);
+      color: #081018;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+    }
+    button.sec {
+      background: #334155;
+      color: var(--text);
+      font-weight: 600;
+    }
+    button.danger {
+      background: var(--danger);
+      color: #fee2e2;
+    }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    .player {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid var(--border);
+    }
+    .player-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    details summary {
+      cursor: pointer;
+      font-weight: 700;
+      list-style: none;
+    }
+    .rules-grid {
+      display: grid;
+      gap: 8px;
+      font-size: 0.92rem;
+    }
+    .rules-grid ul {
+      margin: 0;
+      padding-left: 18px;
+      display: grid;
+      gap: 4px;
+    }
+    .link-box {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .link-box input { flex: 1 1 220px; }
+    .file-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #334155;
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.92rem;
+    }
+    input[type="file"] { display: none; }
+    .log-item {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.35);
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <h1>Flip 7 Score Tracker</h1>
-    <div class="row">
-      <select id="modeSelect">
-        <option value="classic">Classic</option>
-        <option value="flipmas">12 Days of Flipmas</option>
-        <option value="vengeance">With a Vengeance</option>
-      </select>
-      <label class="row muted" id="brutalWrap" style="display:none;">
-        <input type="checkbox" id="brutalCheck" /> Brutal Mode
-      </label>
-      <label class="row muted">Ziel:
-        <input id="targetInput" type="number" value="200" min="50" step="10" style="width:88px;" />
-      </label>
-      <button class="sec" id="newGameBtn">Neue Runde (Namen behalten)</button>
-      <button class="danger" id="wipeAllBtn">Alles löschen</button>
-    </div>
-
-    <div class="banner" id="winnerBanner"></div>
+    <h1>Flip 7 Punktezähler</h1>
 
     <div class="card">
       <div class="row">
-        <input id="playerName" placeholder="Spielername" />
-        <button id="addPlayerBtn">+ Spieler</button>
+        <select id="modeSelect" aria-label="Spielmodus">
+          <option value="classic">Klassisch</option>
+          <option value="flipmas">12 Days of Flipmas</option>
+          <option value="vengeance">With a Vengeance</option>
+        </select>
+        <label class="row">
+          <span>Ziel:</span>
+          <input id="targetInput" type="number" value="200" min="50" step="10" style="width:90px">
+        </label>
+        <button class="sec" id="newRoundBtn" type="button">Neue Runde (Namen behalten)</button>
+        <button class="danger" id="resetAllBtn" type="button">Alles löschen</button>
       </div>
-      <div id="leaderboard"></div>
     </div>
 
-    <div class="card" id="roundPanel" style="display:none;">
-      <div class="row" style="justify-content:space-between;">
-        <div><strong id="activePlayerTitle"></strong> <span class="badge" id="modeBadge"></span></div>
-        <button class="sec" id="closePanelBtn">Schließen</button>
+    <div class="card">
+      <div class="row">
+        <input id="playerNameInput" type="text" placeholder="Spielername" maxlength="24" style="flex:1 1 180px">
+        <button id="addPlayerBtn" type="button">+ Spieler</button>
       </div>
-      <p class="muted" id="ruleHint"></p>
-      <div class="row grid-nums" id="numButtons"></div>
-      <div class="row" style="margin-top:8px;" id="modButtons"></div>
-      <div class="row" style="margin-top:8px;" id="extraButtons"></div>
-      <div class="row" style="margin-top:10px;">
-        <button class="danger" id="bustBtn">Bust (0)</button>
-        <button class="sec" id="clearHandBtn">Auswahl leeren</button>
-        <button id="saveRoundBtn">Runde speichern (<span id="previewScore">0</span>)</button>
-      </div>
+      <div id="playersList" class="muted">Füge mindestens 2 Spieler hinzu, um zu starten.</div>
+    </div>
+
+    <div class="card">
+      <details open>
+        <summary>Punkte- &amp; Regel-Übersicht <span class="badge" id="modeBadge">Klassisch</span></summary>
+        <div id="rulesContent" class="rules-grid" style="margin-top:8px;"></div>
+      </details>
+    </div>
+
+    <div class="card">
+      <details>
+        <summary>Musik &amp; Soundboard</summary>
+        <div class="rules-grid" style="margin-top:8px;">
+          <div class="row">
+            <button class="sec" type="button" data-sfx="flip7">Sound: Flip 7</button>
+            <button class="sec" type="button" data-sfx="safe">Sound: Runde +</button>
+            <button class="sec" type="button" data-sfx="bust">Sound: Bust</button>
+            <button class="sec" type="button" data-sfx="win">Sound: Sieg</button>
+          </div>
+
+          <div class="row">
+            <label class="file-label" for="audioFileInput">MP3 / Audio vom Gerät wählen</label>
+            <input id="audioFileInput" type="file" accept="audio/*">
+            <button class="sec" id="toggleAudioBtn" type="button">Play / Pause</button>
+            <label class="row">
+              <input id="loopAudioChk" type="checkbox">
+              <span>Loop</span>
+            </label>
+            <label class="row">
+              <span>Lautstärke</span>
+              <input id="volumeRange" type="range" min="0" max="1" step="0.05" value="0.7" style="width:95px">
+            </label>
+          </div>
+          <div id="audioTrackName" class="muted">Keine lokale Audiodatei geladen.</div>
+          <audio id="audioPlayer" controls preload="metadata" style="width:100%;"></audio>
+
+          <div class="link-box">
+            <input id="playlistUrlInput" type="url" placeholder="Playlist- oder Song-Link (z. B. Spotify, YouTube oder MP3-URL)">
+            <button class="sec" id="savePlaylistBtn" type="button">Link merken</button>
+            <a id="openPlaylistLink" class="badge" href="#" target="_blank" rel="noopener noreferrer" style="display:none;padding:9px 12px;text-decoration:none;">Playlist öffnen</a>
+          </div>
+          <div class="muted">Hinweis: Externe Streaming-Links öffnen in der jeweiligen App; lokale MP3-Dateien bleiben nur auf deinem Gerät.</div>
+        </div>
+      </details>
     </div>
 
     <div class="card">
       <div class="row" style="justify-content:space-between;">
         <strong>Rundenverlauf</strong>
-        <button class="sec" id="undoBtn">Letzte Runde rückgängig</button>
+        <button class="sec" id="undoBtn" type="button">Letzte Runde rückgängig</button>
       </div>
-      <div id="historyList" class="muted" style="margin-top:8px;">Noch keine Runden gespeichert.</div>
+      <div id="historyList" class="muted">Noch keine Runden gespeichert.</div>
     </div>
   </div>
 
   <script>
-    const STORAGE_KEY = "flip7_pwa_state_v2";
-    const state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {
-      mode: "classic", brutal: false, target: 200, players: [], rounds: []
-    };
-    let activePlayerId = null;
-    let draft = freshDraft();
-
-    const $ = (id) => document.getElementById(id);
-
-    function freshDraft() {
-      return {
-        nums: [], plus: 0, mult2: false, minus: 0, div2: false,
-        wrapped: false, gift10: false, bust: false, flip7Attack: false, manualOverride: null
-      };
-    }
-
-    function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-
-    function calcRound(d, mode, brutal) {
-      if (d.manualOverride !== null && d.manualOverride !== undefined) return Number(d.manualOverride) || 0;
-      if (d.bust && !d.wrapped) return 0;
-      const uniqueNums = [...new Set(d.nums)];
-      let sum = uniqueNums.reduce((a, b) => a + b, 0);
-      if (d.mult2) sum *= 2;
-      sum += d.plus;
-      if (mode === "flipmas" && d.gift10) sum += 10;
-      if (mode === "vengeance") {
-        if (d.div2) sum = Math.floor(sum / 2);
-        sum -= d.minus;
+    const STORAGE_KEY = "flip7_pwa_state_v1";
+    const RULES_BY_MODE = {
+      classic: {
+        label: "Klassisch",
+        targetHint: "Standardziel: 200 Punkte (bei Bedarf oben anpassen).",
+        items: [
+          "Zahlenkarten addieren ihren Nennwert; doppelte Zahl in einer Runde führt zum Bust (0 Rundenpunkte).",
+          "Bonus- und Modifikatorkarten zählen nach deiner gewählten Hausregel (z. B. +Punkte oder x2 auf die Zahlen).",
+          "Flip 7 (7 verschiedene Zahlenkarten in einer Runde) gibt den Zusatzbonus aus deiner Runde."
+        ]
+      },
+      flipmas: {
+        label: "12 Days of Flipmas",
+        targetHint: "Festtags-Variante – Zielwert und Sonderboni vorab festlegen.",
+        items: [
+          "Gleiches Bust-Risiko bei doppelten Zahlenkarten.",
+          "Saisonale Aktions- und Bonusfelder direkt als Rundenpunkte (+5, +10, +15, Flip-7-Bonus) eintragen.",
+          "Bei Gleichstand entscheidet eine Stichrunde über den Gesamtsieg."
+        ]
+      },
+      vengeance: {
+        label: "With a Vengeance",
+        targetHint: "Härtere Runden – Konter- und Strafpunkte im Blick behalten.",
+        items: [
+          "Straf- oder Retour-Effekte können als Minus- oder Zusatzpunkte in der aktuellen Runde verrechnet werden.",
+          "Kurz vor dem Zielwert auf Bust-Schutz achten (Freeze / Second Chance).",
+          "Nach Erreichen des Zielwerts die laufende Runde sauber zu Ende spielen."
+        ]
       }
-      const isFlip7 = uniqueNums.length >= 7;
-      if (isFlip7 && !(mode === "vengeance" && brutal && d.flip7Attack)) sum += 15;
-      if (!brutal && sum < 0) sum = 0;
-      return sum;
+    };
+
+    const defaultState = {
+      mode: "classic",
+      target: 200,
+      players: [],
+      history: [],
+      playlistUrl: ""
+    };
+
+    let state = loadState();
+    let audioCtx = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...defaultState, ...JSON.parse(raw) } : { ...defaultState };
+      } catch {
+        return { ...defaultState };
+      }
     }
 
-    function totalScore(playerId) {
-      return state.rounds.filter((r) => r.playerId === playerId).reduce((a, r) => a + r.points, 0);
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function playTone(type) {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx) audioCtx = new Ctx();
+        const now = audioCtx.currentTime;
+        const notes = {
+          safe: [523.25, 659.25],
+          flip7: [523.25, 659.25, 783.99, 1046.5],
+          bust: [311.13, 233.08],
+          win: [523.25, 659.25, 783.99, 1046.5, 1318.5]
+        }[type] || [440];
+
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type === "bust" ? "sawtooth" : "triangle";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.09);
+          gain.gain.exponentialRampToValueAtTime(0.12, now + idx * 0.09 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.09 + 0.22);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.09);
+          osc.stop(now + idx * 0.09 + 0.24);
+        });
+      } catch {}
     }
 
     function applyTheme() {
-      document.body.className = state.mode === "flipmas" ? "theme-flipmas" : state.mode === "vengeance" ? "theme-vengeance" : "";
-      $("modeSelect").value = state.mode;
-      $("brutalWrap").style.display = state.mode === "vengeance" ? "flex" : "none";
-      $("brutalCheck").checked = state.brutal;
-      $("targetInput").value = state.target;
-      $("modeBadge").textContent = state.mode + (state.brutal && state.mode === "vengeance" ? " · Brutal" : "");
+      document.body.classList.remove("theme-flipmas", "theme-vengeance");
+      if (state.mode === "flipmas") document.body.classList.add("theme-flipmas");
+      if (state.mode === "vengeance") document.body.classList.add("theme-vengeance");
+
+      const info = RULES_BY_MODE[state.mode] || RULES_BY_MODE.classic;
+      document.getElementById("modeBadge").textContent = info.label;
+      document.getElementById("rulesContent").innerHTML =
+        `<div class="muted">${info.targetHint}</div><ul>${info.items.map(i => `<li>${i}</li>`).join("")}</ul>`;
+    }
+
+    function addScore(playerId, delta, label) {
+      const p = state.players.find(x => x.id === playerId);
+      if (!p) return;
+      p.score += delta;
+      state.history.unshift({
+        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+        playerId,
+        playerName: p.name,
+        delta,
+        label
+      });
+      if (delta >= 35) playTone("flip7");
+      else if (delta > 0) playTone("safe");
+      else if (delta < 0) playTone("bust");
+      if (p.score >= Number(state.target || 200)) playTone("win");
+      saveState();
+      render();
     }
 
     function render() {
+      document.getElementById("modeSelect").value = state.mode;
+      document.getElementById("targetInput").value = state.target;
+      document.getElementById("playlistUrlInput").value = state.playlistUrl || "";
       applyTheme();
-      const scored = [...state.players]
-        .map((p) => ({ ...p, score: totalScore(p.id) }))
-        .sort((a, b) => b.score - a.score);
 
-      const winners = scored.filter((p) => p.score >= state.target);
-      if (winners.length) {
-        $("winnerBanner").style.display = "block";
-        $("winnerBanner").textContent = `Ziel erreicht (${state.target} Pkt): ${winners.map((w) => `${w.name} (${w.score})`).join(", ")} 🏆`;
+      const linkEl = document.getElementById("openPlaylistLink");
+      if (state.playlistUrl) {
+        linkEl.href = state.playlistUrl;
+        linkEl.style.display = "inline-flex";
       } else {
-        $("winnerBanner").style.display = "none";
+        linkEl.style.display = "none";
       }
 
-      $("leaderboard").innerHTML = scored.length
-        ? `<table><thead><tr><th>Platz</th><th>Spieler</th><th>Punkte</th><th>Aktionen</th></tr></thead><tbody>${
-            scored.map((p, i) => `<tr>
-              <td>#${i + 1}</td>
-              <td>${escapeHtml(p.name)}${p.score >= state.target ? " 🏆" : ""}</td>
-              <td><strong>${p.score}</strong></td>
-              <td class="row">
-                <button onclick="openRound('${p.id}')">+ Runde</button>
-                <button class="sec" onclick="removePlayer('${p.id}')">Entfernen</button>
-              </td>
-            </tr>`).join("")
-          }</tbody></table>`
-        : `<p class="muted">Füge mindestens 2 Spieler hinzu, um zu starten.</p>`;
+      const playersEl = document.getElementById("playersList");
+      if (state.players.length < 2 && state.players.length === 0) {
+        playersEl.className = "muted";
+        playersEl.textContent = "Füge mindestens 2 Spieler hinzu, um zu starten.";
+      } else {
+        playersEl.className = "";
+        playersEl.innerHTML = "";
+        const target = Number(state.target || 200);
+        state.players.forEach(p => {
+          const row = document.createElement("div");
+          row.className = "player";
+          const won = p.score >= target ? ' <span class="badge">Ziel erreicht</span>' : "";
+          row.innerHTML = `
+            <div><strong>${escapeHtml(p.name)}</strong>${won}<div class="muted">${p.score} / ${target} Pkt.</div></div>
+            <div class="player-actions">
+              <button class="sec" type="button" data-act="add10">+10</button>
+              <button class="sec" type="button" data-act="add25">+25</button>
+              <button type="button" data-act="flip7">Flip 7 (+35)</button>
+              <button class="danger" type="button" data-act="bust">Bust (-10)</button>
+            </div>
+          `;
+          row.querySelector('[data-act="add10"]').onclick = () => addScore(p.id, 10, "+10");
+          row.querySelector('[data-act="add25"]').onclick = () => addScore(p.id, 25, "+25");
+          row.querySelector('[data-act="flip7"]').onclick = () => addScore(p.id, 35, "Flip 7");
+          row.querySelector('[data-act="bust"]').onclick = () => addScore(p.id, -10, "Bust");
+          playersEl.appendChild(row);
+        });
+      }
 
-      $("historyList").innerHTML = state.rounds.length
-        ? state.rounds.slice().reverse().slice(0, 20).map((r) => {
-            const p = state.players.find((x) => x.id === r.playerId);
-            return `<div>• <strong>${escapeHtml(p ? p.name : "?")}</strong> (${r.mode}): ${r.points >= 0 ? "+" : ""}${r.points} Pkt</div>`;
-          }).join("")
-        : "Noch keine Runden gespeichert.";
+      const histEl = document.getElementById("historyList");
+      if (!state.history.length) {
+        histEl.className = "muted";
+        histEl.textContent = "Noch keine Runden gespeichert.";
+      } else {
+        histEl.className = "rules-grid";
+        histEl.innerHTML = state.history.slice(0, 12).map(h =>
+          `<div class="log-item"><strong>${escapeHtml(h.playerName)}</strong>: ${escapeHtml(h.label)} (${h.delta >= 0 ? "+" : ""}${h.delta})</div>`
+        ).join("");
+      }
     }
 
     function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, (m) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[m]));
+      return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
     }
 
-    window.removePlayer = (id) => {
-      state.players = state.players.filter((p) => p.id !== id);
-      state.rounds = state.rounds.filter((r) => r.playerId !== id);
-      if (activePlayerId === id) $("roundPanel").style.display = "none";
-      save(); render();
+    document.getElementById("modeSelect").onchange = e => {
+      state.mode = e.target.value;
+      saveState();
+      render();
     };
-
-    window.openRound = (id) => {
-      activePlayerId = id;
-      draft = freshDraft();
-      const p = state.players.find((x) => x.id === id);
-      $("activePlayerTitle").textContent = p.name;
-      $("roundPanel").style.display = "block";
-      $("ruleHint").textContent = state.mode === "vengeance"
-        ? "Reihenfolge: Zahlen (×2) → +Bonus → ÷2 → −Abzüge → Flip-7 (+15). Brutal erlaubt Minusrunden & −15 Gegner bei Flip 7."
-        : state.mode === "flipmas"
-          ? "Flipmas: Geschenk (+10) und Eingepackt (schützt vor Bust) verfügbar. 7 verschiedene Zahlen = +15."
-          : "Classic: 7 verschiedene Zahlen geben automatisch +15 Flip-7-Bonus.";
-      renderDraftButtons();
+    document.getElementById("targetInput").onchange = e => {
+      state.target = Math.max(10, Number(e.target.value) || 200);
+      saveState();
+      render();
     };
-
-    function renderDraftButtons() {
-      const maxNum = state.mode === "vengeance" ? 13 : 12;
-      $("numButtons").innerHTML = Array.from({ length: maxNum + 1 }, (_, n) => {
-        const active = draft.nums.includes(n);
-        const label = state.mode === "vengeance" && n === 13 ? "13★" : n;
-        return `<button class="${active ? "" : "sec"}" onclick="toggleNum(${n})">${label}</button>`;
-      }).join("");
-
-      const mods = [
-        `<button class="${draft.mult2 ? "" : "sec"}" onclick="draft.mult2=!draft.mult2;renderDraftButtons()">×2</button>`,
-        ...[2, 4, 6, 8, 10].map((v) =>
-          `<button class="${draft.plus === v ? "" : "sec"}" onclick="draft.plus=draft.plus===${v}?0:${v};renderDraftButtons()">+${v}</button>`
-        )
-      ];
-      if (state.mode === "flipmas") {
-        mods.push(`<button class="${draft.gift10 ? "" : "sec"}" onclick="draft.gift10=!draft.gift10;renderDraftButtons()">Geschenk +10</button>`);
-        mods.push(`<button class="${draft.wrapped ? "" : "sec"}" onclick="draft.wrapped=!draft.wrapped;renderDraftButtons()">Eingepackt</button>`);
-      }
-      if (state.mode === "vengeance") {
-        mods.push(`<button class="${draft.div2 ? "" : "sec"}" onclick="draft.div2=!draft.div2;renderDraftButtons()">÷2</button>`);
-        for (const m of [2, 4, 6, 8, 10]) {
-          mods.push(`<button class="${draft.minus === m ? "" : "sec"}" onclick="draft.minus=draft.minus===${m}?0:${m};renderDraftButtons()">−${m}</button>`);
-        }
-        if (state.brutal) {
-          mods.push(`<button class="${draft.flip7Attack ? "" : "sec"}" onclick="draft.flip7Attack=!draft.flip7Attack;renderDraftButtons()">Flip-7 −15 Gegner</button>`);
-        }
-      }
-      $("modButtons").innerHTML = mods.join("");
-
-      $("extraButtons").innerHTML = `
-        <span class="muted">Manuell:</span>
-        <input id="manualPts" type="number" placeholder="z. B. 35" value="${draft.manualOverride ?? ""}" style="width:92px;" />
-        <button class="sec" onclick="applyManual()">Übernehmen</button>
-      `;
-
-      $("previewScore").textContent = calcRound(draft, state.mode, state.brutal);
-    }
-
-    window.applyManual = () => {
-      const val = $("manualPts").value;
-      draft.manualOverride = val === "" ? null : Number(val);
-      renderDraftButtons();
-    };
-
-    window.toggleNum = (n) => {
-      draft.manualOverride = null;
-      if (draft.nums.includes(n)) draft.nums = draft.nums.filter((x) => x !== n);
-      else draft.nums.push(n);
-      renderDraftButtons();
-    };
-
-    $("addPlayerBtn").onclick = () => {
-      const name = $("playerName").value.trim();
+    document.getElementById("addPlayerBtn").onclick = () => {
+      const inp = document.getElementById("playerNameInput");
+      const name = inp.value.trim();
       if (!name) return;
-      state.players.push({ id: crypto.randomUUID(), name });
-      $("playerName").value = "";
-      save(); render();
+      state.players.push({ id: String(Date.now() + Math.random()), name, score: 0 });
+      inp.value = "";
+      saveState();
+      render();
     };
-    $("playerName").addEventListener("keydown", (e) => { if (e.key === "Enter") $("addPlayerBtn").click(); });
-    $("modeSelect").onchange = (e) => { state.mode = e.target.value; save(); render(); };
-    $("brutalCheck").onchange = (e) => { state.brutal = e.target.checked; save(); render(); };
-    $("targetInput").onchange = (e) => { state.target = Number(e.target.value) || 200; save(); render(); };
-    $("closePanelBtn").onclick = () => { $("roundPanel").style.display = "none"; };
-    $("bustBtn").onclick = () => { draft.manualOverride = null; draft.bust = true; renderDraftButtons(); };
-    $("clearHandBtn").onclick = () => { openRound(activePlayerId); };
-    $("saveRoundBtn").onclick = () => {
-      const pts = calcRound(draft, state.mode, state.brutal);
-      state.rounds.push({ id: crypto.randomUUID(), playerId: activePlayerId, mode: state.mode, points: pts });
-      if (state.mode === "vengeance" && state.brutal && draft.flip7Attack) {
-        state.players.filter((p) => p.id !== activePlayerId).forEach((p) => {
-          state.rounds.push({ id: crypto.randomUUID(), playerId: p.id, mode: state.mode, points: -15 });
-        });
-      }
-      $("roundPanel").style.display = "none";
-      save(); render();
+    document.getElementById("newRoundBtn").onclick = () => {
+      state.players.forEach(p => { p.score = 0; });
+      state.history = [];
+      saveState();
+      render();
     };
-    $("undoBtn").onclick = () => { state.rounds.pop(); save(); render(); };
-    $("newGameBtn").onclick = () => { state.rounds = []; save(); render(); };
-    $("wipeAllBtn").onclick = () => {
-      if (!confirm("Spieler und Runden wirklich komplett löschen?")) return;
-      state.players = []; state.rounds = [];
-      $("roundPanel").style.display = "none";
-      save(); render();
+    document.getElementById("resetAllBtn").onclick = () => {
+      state = { ...defaultState, players: [], history: [] };
+      saveState();
+      render();
+    };
+    document.getElementById("undoBtn").onclick = () => {
+      const last = state.history.shift();
+      if (!last) return;
+      const p = state.players.find(x => x.id === last.playerId);
+      if (p) p.score -= last.delta;
+      saveState();
+      render();
     };
 
-    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+    document.querySelectorAll("[data-sfx]").forEach(btn => {
+      btn.onclick = () => playTone(btn.dataset.sfx);
+    });
+
+    const audioEl = document.getElementById("audioPlayer");
+    document.getElementById("audioFileInput").onchange = e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      audioEl.src = url;
+      document.getElementById("audioTrackName").textContent = `Geladen: ${file.name}`;
+      audioEl.play().catch(() => {});
+    };
+    document.getElementById("toggleAudioBtn").onclick = () => {
+      if (!audioEl.src) return;
+      if (audioEl.paused) audioEl.play().catch(() => {});
+      else audioEl.pause();
+    };
+    document.getElementById("loopAudioChk").onchange = e => {
+      audioEl.loop = e.target.checked;
+    };
+    document.getElementById("volumeRange").oninput = e => {
+      audioEl.volume = Number(e.target.value);
+    };
+    document.getElementById("savePlaylistBtn").onclick = () => {
+      const val = document.getElementById("playlistUrlInput").value.trim();
+      if (val && !/^https?:\/\//i.test(val)) return;
+      state.playlistUrl = val;
+      saveState();
+      render();
+    };
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
     }
+
     render();
   </script>
 </body>
