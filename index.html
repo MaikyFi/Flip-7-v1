@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Flip 7 Score Tracker</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --txt:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; }
+    body.theme-flipmas { --bg:#143326; --card:#1f4d3a; --accent:#f59e0b; }
+    body.theme-vengeance { --bg:#240b12; --card:#3b111d; --accent:#fb7185; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--txt); padding:16px; }
+    .wrap { max-width:760px; margin:0 auto; }
+    .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    .card { background:var(--card); border-radius:14px; padding:14px; margin-top:12px; }
+    button, input, select { border-radius:10px; border:1px solid rgba(255,255,255,.15); padding:9px 12px; font-size:14px; }
+    button { background:var(--accent); color:#09101d; font-weight:700; cursor:pointer; border:none; }
+    button.sec { background:rgba(255,255,255,.12); color:var(--txt); font-weight:600; }
+    button.danger { background:rgba(239,68,68,.25); color:#fecaca; }
+    input, select { background:rgba(0,0,0,.28); color:var(--txt); }
+    table { width:100%; border-collapse:collapse; margin-top:8px; }
+    th, td { text-align:left; padding:8px 6px; border-bottom:1px solid rgba(255,255,255,.1); }
+    .muted { color:var(--muted); font-size:13px; }
+    .badge { display:inline-block; padding:2px 8px; border-radius:999px; background:rgba(255,255,255,.14); font-size:12px; }
+    .banner { background:rgba(250,204,21,.16); border:1px solid rgba(250,204,21,.45); color:#fef08a; border-radius:12px; padding:10px 12px; margin-top:12px; display:none; }
+    .grid-nums button { min-width:44px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Flip 7 Score Tracker</h1>
+    <div class="row">
+      <select id="modeSelect">
+        <option value="classic">Classic</option>
+        <option value="flipmas">12 Days of Flipmas</option>
+        <option value="vengeance">With a Vengeance</option>
+      </select>
+      <label class="row muted" id="brutalWrap" style="display:none;">
+        <input type="checkbox" id="brutalCheck" /> Brutal Mode
+      </label>
+      <label class="row muted">Ziel:
+        <input id="targetInput" type="number" value="200" min="50" step="10" style="width:88px;" />
+      </label>
+      <button class="sec" id="newGameBtn">Neue Runde (Namen behalten)</button>
+      <button class="danger" id="wipeAllBtn">Alles löschen</button>
+    </div>
+
+    <div class="banner" id="winnerBanner"></div>
+
+    <div class="card">
+      <div class="row">
+        <input id="playerName" placeholder="Spielername" />
+        <button id="addPlayerBtn">+ Spieler</button>
+      </div>
+      <div id="leaderboard"></div>
+    </div>
+
+    <div class="card" id="roundPanel" style="display:none;">
+      <div class="row" style="justify-content:space-between;">
+        <div><strong id="activePlayerTitle"></strong> <span class="badge" id="modeBadge"></span></div>
+        <button class="sec" id="closePanelBtn">Schließen</button>
+      </div>
+      <p class="muted" id="ruleHint"></p>
+      <div class="row grid-nums" id="numButtons"></div>
+      <div class="row" style="margin-top:8px;" id="modButtons"></div>
+      <div class="row" style="margin-top:8px;" id="extraButtons"></div>
+      <div class="row" style="margin-top:10px;">
+        <button class="danger" id="bustBtn">Bust (0)</button>
+        <button class="sec" id="clearHandBtn">Auswahl leeren</button>
+        <button id="saveRoundBtn">Runde speichern (<span id="previewScore">0</span>)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <strong>Rundenverlauf</strong>
+        <button class="sec" id="undoBtn">Letzte Runde rückgängig</button>
+      </div>
+      <div id="historyList" class="muted" style="margin-top:8px;">Noch keine Runden gespeichert.</div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "flip7_pwa_state_v2";
+    const state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {
+      mode: "classic", brutal: false, target: 200, players: [], rounds: []
+    };
+    let activePlayerId = null;
+    let draft = freshDraft();
+
+    const $ = (id) => document.getElementById(id);
+
+    function freshDraft() {
+      return {
+        nums: [], plus: 0, mult2: false, minus: 0, div2: false,
+        wrapped: false, gift10: false, bust: false, flip7Attack: false, manualOverride: null
+      };
+    }
+
+    function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+    function calcRound(d, mode, brutal) {
+      if (d.manualOverride !== null && d.manualOverride !== undefined) return Number(d.manualOverride) || 0;
+      if (d.bust && !d.wrapped) return 0;
+      const uniqueNums = [...new Set(d.nums)];
+      let sum = uniqueNums.reduce((a, b) => a + b, 0);
+      if (d.mult2) sum *= 2;
+      sum += d.plus;
+      if (mode === "flipmas" && d.gift10) sum += 10;
+      if (mode === "vengeance") {
+        if (d.div2) sum = Math.floor(sum / 2);
+        sum -= d.minus;
+      }
+      const isFlip7 = uniqueNums.length >= 7;
+      if (isFlip7 && !(mode === "vengeance" && brutal && d.flip7Attack)) sum += 15;
+      if (!brutal && sum < 0) sum = 0;
+      return sum;
+    }
+
+    function totalScore(playerId) {
+      return state.rounds.filter((r) => r.playerId === playerId).reduce((a, r) => a + r.points, 0);
+    }
+
+    function applyTheme() {
+      document.body.className = state.mode === "flipmas" ? "theme-flipmas" : state.mode === "vengeance" ? "theme-vengeance" : "";
+      $("modeSelect").value = state.mode;
+      $("brutalWrap").style.display = state.mode === "vengeance" ? "flex" : "none";
+      $("brutalCheck").checked = state.brutal;
+      $("targetInput").value = state.target;
+      $("modeBadge").textContent = state.mode + (state.brutal && state.mode === "vengeance" ? " · Brutal" : "");
+    }
+
+    function render() {
+      applyTheme();
+      const scored = [...state.players]
+        .map((p) => ({ ...p, score: totalScore(p.id) }))
+        .sort((a, b) => b.score - a.score);
+
+      const winners = scored.filter((p) => p.score >= state.target);
+      if (winners.length) {
+        $("winnerBanner").style.display = "block";
+        $("winnerBanner").textContent = `Ziel erreicht (${state.target} Pkt): ${winners.map((w) => `${w.name} (${w.score})`).join(", ")} 🏆`;
+      } else {
+        $("winnerBanner").style.display = "none";
+      }
+
+      $("leaderboard").innerHTML = scored.length
+        ? `<table><thead><tr><th>Platz</th><th>Spieler</th><th>Punkte</th><th>Aktionen</th></tr></thead><tbody>${
+            scored.map((p, i) => `<tr>
+              <td>#${i + 1}</td>
+              <td>${escapeHtml(p.name)}${p.score >= state.target ? " 🏆" : ""}</td>
+              <td><strong>${p.score}</strong></td>
+              <td class="row">
+                <button onclick="openRound('${p.id}')">+ Runde</button>
+                <button class="sec" onclick="removePlayer('${p.id}')">Entfernen</button>
+              </td>
+            </tr>`).join("")
+          }</tbody></table>`
+        : `<p class="muted">Füge mindestens 2 Spieler hinzu, um zu starten.</p>`;
+
+      $("historyList").innerHTML = state.rounds.length
+        ? state.rounds.slice().reverse().slice(0, 20).map((r) => {
+            const p = state.players.find((x) => x.id === r.playerId);
+            return `<div>• <strong>${escapeHtml(p ? p.name : "?")}</strong> (${r.mode}): ${r.points >= 0 ? "+" : ""}${r.points} Pkt</div>`;
+          }).join("")
+        : "Noch keine Runden gespeichert.";
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[m]));
+    }
+
+    window.removePlayer = (id) => {
+      state.players = state.players.filter((p) => p.id !== id);
+      state.rounds = state.rounds.filter((r) => r.playerId !== id);
+      if (activePlayerId === id) $("roundPanel").style.display = "none";
+      save(); render();
+    };
+
+    window.openRound = (id) => {
+      activePlayerId = id;
+      draft = freshDraft();
+      const p = state.players.find((x) => x.id === id);
+      $("activePlayerTitle").textContent = p.name;
+      $("roundPanel").style.display = "block";
+      $("ruleHint").textContent = state.mode === "vengeance"
+        ? "Reihenfolge: Zahlen (×2) → +Bonus → ÷2 → −Abzüge → Flip-7 (+15). Brutal erlaubt Minusrunden & −15 Gegner bei Flip 7."
+        : state.mode === "flipmas"
+          ? "Flipmas: Geschenk (+10) und Eingepackt (schützt vor Bust) verfügbar. 7 verschiedene Zahlen = +15."
+          : "Classic: 7 verschiedene Zahlen geben automatisch +15 Flip-7-Bonus.";
+      renderDraftButtons();
+    };
+
+    function renderDraftButtons() {
+      const maxNum = state.mode === "vengeance" ? 13 : 12;
+      $("numButtons").innerHTML = Array.from({ length: maxNum + 1 }, (_, n) => {
+        const active = draft.nums.includes(n);
+        const label = state.mode === "vengeance" && n === 13 ? "13★" : n;
+        return `<button class="${active ? "" : "sec"}" onclick="toggleNum(${n})">${label}</button>`;
+      }).join("");
+
+      const mods = [
+        `<button class="${draft.mult2 ? "" : "sec"}" onclick="draft.mult2=!draft.mult2;renderDraftButtons()">×2</button>`,
+        ...[2, 4, 6, 8, 10].map((v) =>
+          `<button class="${draft.plus === v ? "" : "sec"}" onclick="draft.plus=draft.plus===${v}?0:${v};renderDraftButtons()">+${v}</button>`
+        )
+      ];
+      if (state.mode === "flipmas") {
+        mods.push(`<button class="${draft.gift10 ? "" : "sec"}" onclick="draft.gift10=!draft.gift10;renderDraftButtons()">Geschenk +10</button>`);
+        mods.push(`<button class="${draft.wrapped ? "" : "sec"}" onclick="draft.wrapped=!draft.wrapped;renderDraftButtons()">Eingepackt</button>`);
+      }
+      if (state.mode === "vengeance") {
+        mods.push(`<button class="${draft.div2 ? "" : "sec"}" onclick="draft.div2=!draft.div2;renderDraftButtons()">÷2</button>`);
+        for (const m of [2, 4, 6, 8, 10]) {
+          mods.push(`<button class="${draft.minus === m ? "" : "sec"}" onclick="draft.minus=draft.minus===${m}?0:${m};renderDraftButtons()">−${m}</button>`);
+        }
+        if (state.brutal) {
+          mods.push(`<button class="${draft.flip7Attack ? "" : "sec"}" onclick="draft.flip7Attack=!draft.flip7Attack;renderDraftButtons()">Flip-7 −15 Gegner</button>`);
+        }
+      }
+      $("modButtons").innerHTML = mods.join("");
+
+      $("extraButtons").innerHTML = `
+        <span class="muted">Manuell:</span>
+        <input id="manualPts" type="number" placeholder="z. B. 35" value="${draft.manualOverride ?? ""}" style="width:92px;" />
+        <button class="sec" onclick="applyManual()">Übernehmen</button>
+      `;
+
+      $("previewScore").textContent = calcRound(draft, state.mode, state.brutal);
+    }
+
+    window.applyManual = () => {
+      const val = $("manualPts").value;
+      draft.manualOverride = val === "" ? null : Number(val);
+      renderDraftButtons();
+    };
+
+    window.toggleNum = (n) => {
+      draft.manualOverride = null;
+      if (draft.nums.includes(n)) draft.nums = draft.nums.filter((x) => x !== n);
+      else draft.nums.push(n);
+      renderDraftButtons();
+    };
+
+    $("addPlayerBtn").onclick = () => {
+      const name = $("playerName").value.trim();
+      if (!name) return;
+      state.players.push({ id: crypto.randomUUID(), name });
+      $("playerName").value = "";
+      save(); render();
+    };
+    $("playerName").addEventListener("keydown", (e) => { if (e.key === "Enter") $("addPlayerBtn").click(); });
+    $("modeSelect").onchange = (e) => { state.mode = e.target.value; save(); render(); };
+    $("brutalCheck").onchange = (e) => { state.brutal = e.target.checked; save(); render(); };
+    $("targetInput").onchange = (e) => { state.target = Number(e.target.value) || 200; save(); render(); };
+    $("closePanelBtn").onclick = () => { $("roundPanel").style.display = "none"; };
+    $("bustBtn").onclick = () => { draft.manualOverride = null; draft.bust = true; renderDraftButtons(); };
+    $("clearHandBtn").onclick = () => { openRound(activePlayerId); };
+    $("saveRoundBtn").onclick = () => {
+      const pts = calcRound(draft, state.mode, state.brutal);
+      state.rounds.push({ id: crypto.randomUUID(), playerId: activePlayerId, mode: state.mode, points: pts });
+      if (state.mode === "vengeance" && state.brutal && draft.flip7Attack) {
+        state.players.filter((p) => p.id !== activePlayerId).forEach((p) => {
+          state.rounds.push({ id: crypto.randomUUID(), playerId: p.id, mode: state.mode, points: -15 });
+        });
+      }
+      $("roundPanel").style.display = "none";
+      save(); render();
+    };
+    $("undoBtn").onclick = () => { state.rounds.pop(); save(); render(); };
+    $("newGameBtn").onclick = () => { state.rounds = []; save(); render(); };
+    $("wipeAllBtn").onclick = () => {
+      if (!confirm("Spieler und Runden wirklich komplett löschen?")) return;
+      state.players = []; state.rounds = [];
+      $("roundPanel").style.display = "none";
+      save(); render();
+    };
+
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+    }
+    render();
+  </script>
+</body>
+</html>
