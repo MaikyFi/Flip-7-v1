@@ -1,3 +1,737 @@
-<link rel="manifest" href="./manifest.json">
-<meta name="theme-color" content="#0f172a">
-<link rel="apple-touch-icon" href="./icon-192.png">
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Flip 7 Score Tracker</title>
+
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0b1220" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+
+  <style>
+    :root {
+      --bg: #0b1220;
+      --surface: #131c2e;
+      --surface-2: #1b2740;
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.18);
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    body[data-mode="flipmas"] {
+      --bg: #091d16;
+      --surface: #102c22;
+      --surface-2: #183d30;
+      --border: rgba(250, 204, 21, 0.22);
+      --accent: #eab308;
+      --accent-soft: rgba(234, 179, 8, 0.18);
+    }
+
+    body[data-mode="vengeance"] {
+      --bg: #19090c;
+      --surface: #281015;
+      --surface-2: #3a171f;
+      --border: rgba(249, 115, 22, 0.26);
+      --accent: #f97316;
+      --accent-soft: rgba(249, 115, 22, 0.2);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      padding: 14px 14px 88px;
+    }
+
+    .app {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.25rem;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 2px;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    button {
+      font: inherit;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor: pointer;
+      font-weight: 600;
+      touch-action: manipulation;
+    }
+
+    button:active { transform: scale(0.99); }
+
+    button.active {
+      background: var(--accent);
+      border-color: transparent;
+      color: #09101c;
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: transparent;
+      color: #09101c;
+    }
+
+    button.danger {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .grid-targets {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    input[type="text"], input[type="number"] {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font: inherit;
+    }
+
+    .player-row {
+      display: grid;
+      grid-template-columns: 32px 1fr 42px;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .badge-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      background: var(--surface-2);
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      margin-top: 10px;
+      cursor: pointer;
+    }
+
+    .leaderboard-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      margin-bottom: 8px;
+    }
+
+    .score-big {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 680px;
+      max-height: 90dvh;
+      overflow: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .chip-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+
+    .chip.selected {
+      background: var(--accent);
+      color: #09101c;
+      border-color: transparent;
+    }
+
+    .history-item {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      margin-bottom: 8px;
+      font-size: 0.92rem;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body data-mode="classic">
+  <div class="app">
+    <div class="card">
+      <div class="header-top">
+        <div>
+          <h1 id="appTitle">Flip 7: Classic</h1>
+          <div class="sub" id="appSubtitle">Setup · Ziel: 200</div>
+        </div>
+        <div class="row">
+          <button id="btnToSetup" class="hidden" type="button">Setup</button>
+          <button id="btnResetAll" class="danger" type="button">Reset</button>
+        </div>
+      </div>
+
+      <div class="segmented" role="tablist" aria-label="Spielmodus">
+        <button type="button" data-mode-btn="classic" class="active">🃏 Classic</button>
+        <button type="button" data-mode-btn="flipmas">🎄 Flipmas</button>
+        <button type="button" data-mode-btn="vengeance">🔥 Vengeance</button>
+      </div>
+    </div>
+
+    <!-- SETUP -->
+    <section id="setupView">
+      <div class="card">
+        <div class="sub">ZIELPUNKTZAHL</div>
+        <div class="row" style="margin-top:8px;">
+          <input id="targetInput" type="number" min="50" max="1000" step="10" value="200" />
+        </div>
+        <div class="grid-targets">
+          <button type="button" data-target="100">100</button>
+          <button type="button" data-target="150">150</button>
+          <button type="button" data-target="200" class="active">200</button>
+          <button type="button" data-target="300">300</button>
+        </div>
+
+        <label id="brutalWrap" class="check-row hidden">
+          <input id="brutalCheckbox" type="checkbox" />
+          <div>
+            <strong>☠️ Brutal Mode</strong>
+            <div class="sub">Rundenpunkte dürfen negativ werden.</div>
+          </div>
+        </label>
+      </div>
+
+      <div class="card">
+        <div class="header-top" style="margin-bottom:10px;">
+          <div class="sub">SPIELER (2 BIS 18)</div>
+          <div class="sub" id="playerCountLabel">3 / 18</div>
+        </div>
+        <div id="playersList"></div>
+        <div class="row" style="margin-top:10px;">
+          <input id="newPlayerInput" type="text" placeholder="Name eingeben..." maxlength="24" />
+          <button id="btnAddPlayer" type="button">+ Hinzufügen</button>
+        </div>
+      </div>
+
+      <button id="btnStartGame" class="primary" style="width:100%;padding:14px;" type="button">
+        Spiel starten
+      </button>
+    </section>
+
+    <!-- GAME -->
+    <section id="gameView" class="hidden">
+      <div class="card">
+        <div class="header-top" style="margin-bottom:10px;">
+          <div>
+            <strong id="roundLabel">Runde 1</strong>
+            <div class="sub" id="gameMeta">Ziel: 200</div>
+          </div>
+          <div class="row">
+            <button id="btnUndoRound" type="button">Undo</button>
+            <button id="btnFinishRound" class="primary" type="button">Runde abschließen</button>
+          </div>
+        </div>
+        <div id="leaderboard"></div>
+      </div>
+
+      <div class="card">
+        <div class="sub" style="margin-bottom:8px;">RUNDENVERLAUF</div>
+        <div id="historyList"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL -->
+  <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="header-top" style="margin-bottom:10px;">
+        <div>
+          <strong id="modalPlayerName">Spieler</strong>
+          <div class="sub" id="modalPreview">Rundenpunkte: 0</div>
+        </div>
+        <button id="btnCloseModal" type="button">Fertig</button>
+      </div>
+
+      <div class="sub">ZAHLENKARTEN (0–12)</div>
+      <div id="numberChips" class="chip-grid"></div>
+
+      <div id="modeExtras"></div>
+
+      <div class="row" style="margin-top:12px;">
+        <button id="btnBust" class="danger" type="button">Bust (0)</button>
+        <button id="btnClearHand" type="button">Leeren</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'flip7_tracker_state_v1';
+
+    const defaultState = () => ({
+      screen: 'setup',
+      mode: 'classic',
+      target: 200,
+      brutal: false,
+      round: 1,
+      players: [
+        { id: 'p1', name: 'Alex', score: 0 },
+        { id: 'p2', name: 'Ben', score: 0 },
+        { id: 'p3', name: 'Clara', score: 0 }
+      ],
+      drafts: {},
+      history: []
+    });
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return { ...defaultState(), ...parsed };
+      } catch (_) {
+        return defaultState();
+      }
+    }
+
+    let state = loadState();
+    let activePlayerId = null;
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (_) {}
+    }
+
+    function getDraft(playerId) {
+      if (!state.drafts[playerId]) {
+        state.drafts[playerId] = {
+          numbers: [],
+          plus: 0,
+          x2: false,
+          div2: false,
+          minus: 0,
+          gift10: false,
+          lucky13: false,
+          unlucky7: false,
+          zeroWipe: false,
+          packed: false,
+          bust: false
+        };
+      }
+      return state.drafts[playerId];
+    }
+
+    function calcDraftScore(d) {
+      if (d.bust && !d.packed) return 0;
+
+      const uniqueCount = new Set(d.numbers).size;
+      const flip7Bonus = uniqueCount >= 7 ? 15 : 0;
+
+      let sum = d.numbers.reduce((a, b) => a + b, 0);
+      if (d.lucky13) sum += 13;
+      if (d.unlucky7) sum -= 7;
+      if (d.gift10 && state.mode === 'flipmas') sum += 10;
+
+      if (state.mode === 'vengeance') {
+        if (d.zeroWipe) sum = 0;
+        if (d.div2) sum = Math.ceil(sum / 2);
+        sum -= d.minus;
+        sum += flip7Bonus;
+        return state.brutal ? sum : Math.max(0, sum);
+      }
+
+      if (d.x2) sum *= 2;
+      sum += d.plus + flip7Bonus;
+      return Math.max(0, sum);
+    }
+
+    function render() {
+      document.body.dataset.mode = state.mode;
+
+      const titles = {
+        classic: 'Flip 7: Classic',
+        flipmas: 'Flip 7: 12 Days of Flipmas',
+        vengeance: 'Flip 7: With a Vengeance'
+      };
+      document.getElementById('appTitle').textContent = titles[state.mode];
+      document.getElementById('appSubtitle').textContent =
+        `${state.screen === 'setup' ? 'Setup' : 'Spiel'} · Ziel: ${state.target}${state.mode === 'vengeance' && state.brutal ? ' · Brutal Mode' : ''}`;
+
+      document.querySelectorAll('[data-mode-btn]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.modeBtn === state.mode);
+      });
+
+      document.getElementById('brutalWrap').classList.toggle('hidden', state.mode !== 'vengeance');
+      document.getElementById('brutalCheckbox').checked = !!state.brutal;
+      document.getElementById('targetInput').value = state.target;
+
+      document.querySelectorAll('[data-target]').forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.dataset.target) === Number(state.target));
+      });
+
+      document.getElementById('setupView').classList.toggle('hidden', state.screen !== 'setup');
+      document.getElementById('gameView').classList.toggle('hidden', state.screen !== 'game');
+      document.getElementById('btnToSetup').classList.toggle('hidden', state.screen !== 'game');
+
+      // Setup Spieler
+      const list = document.getElementById('playersList');
+      list.innerHTML = '';
+      state.players.forEach((p, idx) => {
+        const row = document.createElement('div');
+        row.className = 'player-row';
+        row.innerHTML = `
+          <div class="badge-num">${idx + 1}</div>
+          <input type="text" value="${escapeHtml(p.name)}" maxlength="24" data-rename="${p.id}" />
+          <button type="button" data-remove="${p.id}" ${state.players.length <= 2 ? 'disabled' : ''}>✕</button>
+        `;
+        list.appendChild(row);
+      });
+      document.getElementById('playerCountLabel').textContent = `${state.players.length} / 18`;
+
+      // Game
+      document.getElementById('roundLabel').textContent = `Runde ${state.round}`;
+      document.getElementById('gameMeta').textContent =
+        `Ziel: ${state.target}${state.mode === 'vengeance' && state.brutal ? ' · Brutal Mode aktiv' : ''}`;
+
+      const sorted = [...state.players].sort((a, b) => b.score - a.score);
+      const lb = document.getElementById('leaderboard');
+      lb.innerHTML = '';
+      sorted.forEach((p, i) => {
+        const draft = getDraft(p.id);
+        const pts = calcDraftScore(draft);
+        const won = p.score >= state.target;
+        const item = document.createElement('div');
+        item.className = 'leaderboard-item';
+        item.innerHTML = `
+          <div>
+            <strong>#${i + 1} ${escapeHtml(p.name)}</strong> ${won ? '🏆' : ''}
+            <div class="sub">Entwurf diese Runde: ${pts >= 0 ? '+' : ''}${pts}</div>
+          </div>
+          <div class="row">
+            <div class="score-big">${p.score}</div>
+            <button type="button" data-edit-player="${p.id}">Karten</button>
+          </div>
+        `;
+        lb.appendChild(item);
+      });
+
+      const hist = document.getElementById('historyList');
+      hist.innerHTML = state.history.length
+        ? state.history
+            .slice()
+            .reverse()
+            .map((h) => `<div class="history-item"><strong>Runde ${h.round}</strong> (${h.mode}): ${escapeHtml(h.summary)}</div>`)
+            .join('')
+        : '<div class="sub">Noch keine Runden abgeschlossen.</div>';
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;');
+    }
+
+    function openModal(playerId) {
+      activePlayerId = playerId;
+      const player = state.players.find((p) => p.id === playerId);
+      if (!player) return;
+
+      const draft = getDraft(playerId);
+      document.getElementById('modalPlayerName').textContent = player.name;
+
+      const numGrid = document.getElementById('numberChips');
+      numGrid.innerHTML = '';
+      for (let n = 0; n <= 12; n++) {
+        const count = draft.numbers.filter((x) => x === n).length;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `chip ${count > 0 ? 'selected' : ''}`;
+        btn.textContent = count > 1 ? `${n} (×${count})` : String(n);
+        btn.onclick = () => {
+          const idx = draft.numbers.indexOf(n);
+          if (idx === -1) draft.numbers.push(n);
+          else draft.numbers.splice(idx, 1);
+          saveState();
+          openModal(playerId);
+          render();
+        };
+        numGrid.appendChild(btn);
+      }
+
+      const extras = document.getElementById('modeExtras');
+      if (state.mode === 'flipmas') {
+        extras.innerHTML = `
+          <div class="row">
+            <button type="button" id="exGift" class="${draft.gift10 ? 'active' : ''}">🎁 Geschenk (+10)</button>
+            <button type="button" id="exPacked" class="${draft.packed ? 'active' : ''}">🎀 Eingepackt</button>
+            <button type="button" id="exX2" class="${draft.x2 ? 'active' : ''}">×2</button>
+          </div>
+        `;
+        document.getElementById('exGift').onclick = () => { draft.gift10 = !draft.gift10; saveState(); openModal(playerId); render(); };
+        document.getElementById('exPacked').onclick = () => { draft.packed = !draft.packed; saveState(); openModal(playerId); render(); };
+        document.getElementById('exX2').onclick = () => { draft.x2 = !draft.x2; saveState(); openModal(playerId); render(); };
+      } else if (state.mode === 'vengeance') {
+        extras.innerHTML = `
+          <div class="row">
+            <button type="button" id="exLucky" class="${draft.lucky13 ? 'active' : ''}">🍀 Lucky 13</button>
+            <button type="button" id="exUnlucky" class="${draft.unlucky7 ? 'active' : ''}">⚠️ Unlucky 7</button>
+            <button type="button" id="exZero" class="${draft.zeroWipe ? 'active' : ''}">0️⃣ Wipe</button>
+            <button type="button" id="exDiv2" class="${draft.div2 ? 'active' : ''}">÷2</button>
+            <button type="button" id="exMinus" class="${draft.minus > 0 ? 'active' : ''}">−5</button>
+          </div>
+        `;
+        document.getElementById('exLucky').onclick = () => { draft.lucky13 = !draft.lucky13; saveState(); openModal(playerId); render(); };
+        document.getElementById('exUnlucky').onclick = () => { draft.unlucky7 = !draft.unlucky7; saveState(); openModal(playerId); render(); };
+        document.getElementById('exZero').onclick = () => { draft.zeroWipe = !draft.zeroWipe; saveState(); openModal(playerId); render(); };
+        document.getElementById('exDiv2').onclick = () => { draft.div2 = !draft.div2; saveState(); openModal(playerId); render(); };
+        document.getElementById('exMinus').onclick = () => { draft.minus = draft.minus ? 0 : 5; saveState(); openModal(playerId); render(); };
+      } else {
+        extras.innerHTML = `
+          <div class="row">
+            <button type="button" id="exX2" class="${draft.x2 ? 'active' : ''}">×2</button>
+            <button type="button" id="exPlus5" class="${draft.plus === 5 ? 'active' : ''}">+5</button>
+            <button type="button" id="exPlus10" class="${draft.plus === 10 ? 'active' : ''}">+10</button>
+          </div>
+        `;
+        document.getElementById('exX2').onclick = () => { draft.x2 = !draft.x2; saveState(); openModal(playerId); render(); };
+        document.getElementById('exPlus5').onclick = () => { draft.plus = draft.plus === 5 ? 0 : 5; saveState(); openModal(playerId); render(); };
+        document.getElementById('exPlus10').onclick = () => { draft.plus = draft.plus === 10 ? 0 : 10; saveState(); openModal(playerId); render(); };
+      }
+
+      document.getElementById('modalPreview').textContent = `Rundenpunkte: ${calcDraftScore(draft)}`;
+      document.getElementById('modalBackdrop').classList.add('open');
+    }
+
+    // Events
+    document.querySelectorAll('[data-mode-btn]').forEach((btn) => {
+      btn.onclick = () => { state.mode = btn.dataset.modeBtn; saveState(); render(); };
+    });
+
+    document.querySelectorAll('[data-target]').forEach((btn) => {
+      btn.onclick = () => { state.target = Number(btn.dataset.target); saveState(); render(); };
+    });
+
+    document.getElementById('targetInput').oninput = (e) => {
+      const val = Number(e.target.value);
+      if (Number.isFinite(val) && val > 0) { state.target = val; saveState(); render(); }
+    };
+
+    document.getElementById('brutalCheckbox').onchange = (e) => {
+      state.brutal = e.target.checked;
+      saveState();
+      render();
+    };
+
+    document.getElementById('btnAddPlayer').onclick = () => {
+      const input = document.getElementById('newPlayerInput');
+      const name = input.value.trim();
+      if (!name || state.players.length >= 18) return;
+      state.players.push({ id: `p_${Date.now()}`, name, score: 0 });
+      input.value = '';
+      saveState();
+      render();
+    };
+
+    document.getElementById('playersList').addEventListener('input', (e) => {
+      const id = e.target.dataset.rename;
+      if (!id) return;
+      const p = state.players.find((x) => x.id === id);
+      if (p) { p.name = e.target.value; saveState(); }
+    });
+
+    document.getElementById('playersList').addEventListener('click', (e) => {
+      const id = e.target.dataset.remove;
+      if (!id || state.players.length <= 2) return;
+      state.players = state.players.filter((x) => x.id !== id);
+      delete state.drafts[id];
+      saveState();
+      render();
+    });
+
+    document.getElementById('btnStartGame').onclick = () => {
+      state.screen = 'game';
+      saveState();
+      render();
+    };
+
+    document.getElementById('btnToSetup').onclick = () => {
+      state.screen = 'setup';
+      saveState();
+      render();
+    };
+
+    document.getElementById('leaderboard').addEventListener('click', (e) => {
+      const id = e.target.dataset.editPlayer;
+      if (id) openModal(id);
+    });
+
+    document.getElementById('btnCloseModal').onclick = () => {
+      document.getElementById('modalBackdrop').classList.remove('open');
+    };
+
+    document.getElementById('modalBackdrop').onclick = (e) => {
+      if (e.target.id === 'modalBackdrop') {
+        document.getElementById('modalBackdrop').classList.remove('open');
+      }
+    };
+
+    document.getElementById('btnBust').onclick = () => {
+      if (!activePlayerId) return;
+      const d = getDraft(activePlayerId);
+      d.bust = true;
+      saveState();
+      openModal(activePlayerId);
+      render();
+    };
+
+    document.getElementById('btnClearHand').onclick = () => {
+      if (!activePlayerId) return;
+      state.drafts[activePlayerId] = {
+        numbers: [], plus: 0, x2: false, div2: false, minus: 0,
+        gift10: false, lucky13: false, unlucky7: false, zeroWipe: false, packed: false, bust: false
+      };
+      saveState();
+      openModal(activePlayerId);
+      render();
+    };
+
+    document.getElementById('btnFinishRound').onclick = () => {
+      const deltas = {};
+      const parts = [];
+      state.players.forEach((p) => {
+        const pts = calcDraftScore(getDraft(p.id));
+        deltas[p.id] = pts;
+        p.score += pts;
+        parts.push(`${p.name}: ${pts >= 0 ? '+' : ''}${pts}`);
+      });
+
+      state.history.push({
+        round: state.round,
+        mode: state.mode,
+        deltas,
+        summary: parts.join(', ')
+      });
+      state.round += 1;
+      state.drafts = {};
+      saveState();
+      render();
+    };
+
+    document.getElementById('btnUndoRound').onclick = () => {
+      const last = state.history.pop();
+      if (!last) return;
+      state.players.forEach((p) => {
+        p.score -= (last.deltas[p.id] || 0);
+      });
+      state.round = Math.max(1, state.round - 1);
+      saveState();
+      render();
+    };
+
+    document.getElementById('btnResetAll').onclick = () => {
+      state = defaultState();
+      localStorage.removeItem(STORAGE_KEY);
+      render();
+    };
+
+    render();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
